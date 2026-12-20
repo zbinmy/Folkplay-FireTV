@@ -22,11 +22,12 @@ GitHub Actions builds the release APK on pushes to main or tvcad-1.0-rebuild.
 The workflow verifies the APK signature and package name before uploading the artifact.
 
 For a stable signing identity across future updates, configure the repository Actions secrets:
+- TVCAD_RELEASE_KEYSTORE_BASE64
 - TVCAD_STORE_PASSWORD
 - TVCAD_KEY_PASSWORD
 - TVCAD_KEY_ALIAS
 
-If these secrets are absent, the workflow generates a temporary signing identity for that build. Such an APK is installable, but a later build will not be able to update it in place; uninstalling the previous build will be required.
+If the Base64 keystore and matching passwords/alias are absent, the workflow generates a temporary signing identity for that build. Such an APK is installable, but a later build will not be able to update it in place; uninstalling the previous build will be required.
 
 ## Application identity
 - Android package: `com.zbinmy.tvcad`
