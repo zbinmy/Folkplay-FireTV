@@ -2,16 +2,14 @@
 
 ## Input examined
 
-`Folkplay_v1.0.0(10).apks`, supplied in this conversation. It is an APK-set ZIP containing `base.apk`, ABI/language/density split APKs, and `manifest.jsonan.
+The supplied Folkplay APK-set was inspected for package metadata and broad product behaviour. It did not include the original source project, dependency lockfile, backend credentials or original signing key.
 
-## Confirmed package metadata
+## TVCAD implementation boundary
 
-- Application ID: `com.mcs2k8.folkplay`
-- Version: `1.0.0`, version code `10`
-- Compiled application bundle; Expo / React Native runtime indicators are present.
+TVCAD is an independent native Android TV / Fire TV application in this repository. It does not reuse Folkplay's compiled application bundle or claim byte-for-byte compatibility.
 
-## What this does and does not establish
+The current catalogue contains 64 named entries implemented using 10 shared gameplay modes. Catalogue entries are themed variations, not 64 separately authored game engines or full commercial titles.
 
-The archive permits inspection of the compiled manifest, packaged assets, and compiled application bundle. It does not provide the original project source tree, editable TypeScript/JavaScript modules, dependency lockfile, original signing key, or backend credentials. Rebuilding the original app byte-for-byte or claiming full feature parity is therefore not supported by the supplied archive alone.
+## Verification status
 
-This repository is an independent native Android TV implementation. Its current playable scope is Tic Tac Toe. Additional games and original app flows require separate implementation and testing; catalogue labels are not evidence of implemented functionality.
+The release workflow compiles the Android release APK and verifies its package identity and APK signature. Static source review and APK archive inspection are additional checks. Physical Fire TV testing is still required to verify launcher presentation, remote focus behaviour, gameplay feel, and device-specific compatibility.
