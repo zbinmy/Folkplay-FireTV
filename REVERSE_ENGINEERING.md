@@ -8,7 +8,7 @@ The supplied Folkplay APK-set was inspected for package metadata and broad produ
 
 TVCAD is an independent native Android TV / Fire TV application in this repository. It does not reuse Folkplay's compiled application bundle or claim byte-for-byte compatibility.
 
-The current catalogue contains 64 named entries implemented using 10 shared gameplay modes. Catalogue entries are themed variations, not 64 separately authored game engines or full commercial titles.
+The current catalogue contains 65 named entries implemented using 10 shared gameplay modes. Catalogue entries are themed variations, not 64 separately authored game engines or full commercial titles.
 
 ## Verification status
 
