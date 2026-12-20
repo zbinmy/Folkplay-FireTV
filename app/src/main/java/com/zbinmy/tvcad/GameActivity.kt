@@ -271,6 +271,8 @@ private class GameCanvas(context: android.content.Context, private val index: In
             KeyEvent.KEYCODE_DPAD_LEFT -> when (game.mode) {
                 GameMode.MEMORY, GameMode.PUZZLE -> cursor = (cursor / 4) * 4 + (cursor % 4 - 1).coerceAtLeast(0)
                 GameMode.ADVENTURE -> choice = 0
+                GameMode.MAZE -> moveMaze(-1, 0)
+                GameMode.BREAKOUT -> paddleX = (paddleX - .05f).coerceAtLeast(.12f)
                 GameMode.DUCK -> crossX = (crossX - .045f).coerceAtLeast(.08f)
                 GameMode.RACE -> raceCarX = (raceCarX - .045f).coerceAtLeast(.30f)
                 else -> px = (px - .045f).coerceAtLeast(.08f)
@@ -278,6 +280,8 @@ private class GameCanvas(context: android.content.Context, private val index: In
             KeyEvent.KEYCODE_DPAD_RIGHT -> when (game.mode) {
                 GameMode.MEMORY, GameMode.PUZZLE -> cursor = (cursor / 4) * 4 + (cursor % 4 + 1).coerceAtMost(3)
                 GameMode.ADVENTURE -> choice = 1
+                GameMode.MAZE -> moveMaze(1, 0)
+                GameMode.BREAKOUT -> paddleX = (paddleX + .05f).coerceAtMost(.88f)
                 GameMode.DUCK -> crossX = (crossX + .045f).coerceAtMost(.92f)
                 GameMode.RACE -> raceCarX = (raceCarX + .045f).coerceAtMost(.70f)
                 else -> px = (px + .045f).coerceAtMost(.92f)
