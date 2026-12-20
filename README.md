@@ -3,13 +3,13 @@
 TVCAD is an independent, offline-first Android TV / Amazon Fire TV arcade app. It is designed for the television remote: D-pad to navigate and play, OK to select or act, and Back to return to the catalogue.
 
 ## Included
-- 65 catalogue entries across Adventure, Racing, Action, Target, Platform, Puzzles and Arcade categories.
+- 64 catalogue entries across Adventure, Racing, Action, Target, Platform, Puzzles and Arcade categories.
 - Remote-controlled original mini-game modes, including racing, tank arena, D-pad target practice, platform jumping, maze exploration, breakout, memory pairs, sliding puzzle, adventure choices and space shooting.
 - Duck Hunt-inspired target practice with a D-pad crosshair and OK-to-fire controls. No light gun is required.
 - TV-first colourful launcher, TV banner and app logo.
 - No account, ads, paid unlocks, game downloads or network permission required.
 
-The 65 entries are original themed variations built on shared gameplay engines; they are not 65 unrelated standalone commercial games. All names, code and artwork are independent implementations, not copied from TVcade, Nintendo or other proprietary games.
+The 64 entries are original themed variations built on shared gameplay engines; they are not 65 unrelated standalone commercial games. All names, code and artwork are independent implementations, not copied from TVcade, Nintendo or other proprietary games.
 
 ## Build a signed release APK
 
