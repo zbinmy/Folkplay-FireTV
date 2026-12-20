@@ -1,24 +1,44 @@
 package com.zbinmy.folkplaytv
 import android.app.Activity
-import android.os.Bundle
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
 import android.view.Gravity
-import android.view.KeyEvent
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.ScrollView
-class MainActivity:Activity(){
- private var selected=0
- private val items=mutableListOf<TextView>()
+import android.widget.TextView
+
+class MainActivity : Activity() {
+ private val colors=intArrayOf(0xFF5B5FEF.toInt(),0xFF00A896.toInt(),0xFFFF8A3D.toInt(),0xFFCE5C9F.toInt(),0xFF3F86D9.toInt(),0xFF8B6BD6.toInt())
+ private var category="ALL"
+ private lateinit var list:LinearLayout
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.decorView.systemUiVisibility=5894
- val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(42,22,42,18);setBackgroundColor(Color.rgb(12,18,29))}
- root.addView(TextView(this).apply{text="FOLKPLAY ARCADE";textSize=32f;setTextColor(Color.rgb(104,232,190))})
- root.addView(TextView(this).apply{text="40 GAMES  •  D-PAD TO BROWSE  •  OK TO PLAY";textSize=16f;setTextColor(Color.LTGRAY);setPadding(0,6,0,12)})
- val list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
- ArcadeCatalog.games.forEachIndexed{index,g->val t=TextView(this).apply{text=(index+1).toString()+".  "+g.name+"   ·   "+g.genre;textSize=17f;gravity=Gravity.CENTER_VERTICAL;setTextColor(Color.WHITE);setPadding(14,0,8,0);isFocusable=true;isFocusableInTouchMode=true;setBackgroundColor(Color.rgb(27,40,54));setOnFocusChangeListener{v,f->v.setBackgroundColor(if(f)Color.rgb(45,91,84)else Color.rgb(27,40,54))};setOnClickListener{launch(index)}}
- val lp=LinearLayout.LayoutParams(-1,45);lp.bottomMargin=4;list.addView(t,lp);items.add(t)}
- val scroll=ScrollView(this).apply{isFillViewport=false;addView(list)};root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f));setContentView(root);items[0].post{items[0].requestFocus()}}
- private fun launch(i:Int){startActivity(Intent(this,ArcadeActivity::class.java).putExtra("game_index",i))}
- override fun onKeyDown(k:Int,e:KeyEvent?):Boolean{if(k==KeyEvent.KEYCODE_DPAD_DOWN||k==KeyEvent.KEYCODE_DPAD_UP){selected=(selected+if(k==KeyEvent.KEYCODE_DPAD_DOWN)1 else -1).coerceIn(0,items.lastIndex);items[selected].requestFocus();return true};if(k==KeyEvent.KEYCODE_DPAD_CENTER||k==KeyEvent.KEYCODE_ENTER){launch(selected);return true};return super.onKeyDown(k,e)}
+ val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(36,22,36,18);background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(0xFF151936.toInt(),0xFF252D5A.toInt()))}
+ val header=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+ header.addView(TextView(this).apply{text="TV";textSize=24f;typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;setTextColor(Color.WHITE);background=GradientDrawable().apply{setColor(0xFFFF8A3D.toInt());cornerRadius=16f}},LinearLayout.LayoutParams(58,50))
+ val titles=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(14,0,0,0)}
+ titles.addView(TextView(this).apply{text="TVCAD ARCADE";textSize=28f;typeface=Typeface.DEFAULT_BOLD;setTextColor(Color.WHITE)})
+ titles.addView(TextView(this).apply{text="PLAY • EXPLORE • HAVE FUN";textSize=12f;setTextColor(0xFFBFC7EE.toInt())})
+ header.addView(titles);root.addView(header)
+ val count=TextView(this).apply{text="64 FREE ARCADE GAMES • USE YOUR TV REMOTE";textSize=14f;setTextColor(0xFFFFD166.toInt());setPadding(2,12,0,10)};root.addView(count)
+ val catScroll=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false};val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+ listOf("ALL","ADVENTURE","RACING","ACTION","TARGET","PLATFORM","PUZZLES","ARCADE").forEach{c->val chip=TextView(this).apply{text=c;textSize=12f;typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;setTextColor(Color.WHITE);setPadding(15,9,15,9);isFocusable=true;isFocusableInTouchMode=true;background=chipBg(c==category);setOnClickListener{category=c;render(count)}};val p=LinearLayout.LayoutParams(-2,42);p.rightMargin=7;row.addView(chip,p)}
+ catScroll.addView(row);root.addView(catScroll,LinearLayout.LayoutParams(-1,48))
+ list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};val scroll=ScrollView(this).apply{isVerticalScrollBarEnabled=false;addView(list)};root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+ root.addView(TextView(this).apply{text="REMOTE: D-PAD BROWSE     OK PLAY     BACK MENU";textSize=12f;setTextColor(0xFFBFC7EE.toInt());gravity=Gravity.CENTER;setPadding(0,8,0,0)})
+ setContentView(root);render(count)}
+ private fun chipBg(active:Boolean)=GradientDrawable().apply{setColor(if(active)0xFFFF8A3D.toInt() else 0xFF343C70.toInt());cornerRadius=22f}
+ private fun render(count:TextView){list.removeAllViews();val games=ArcadeCatalog.games.filter{category=="ALL"||it.category==category};count.text="${games.size} FREE GAMES • PICK ONE TO PLAY"
+ games.forEachIndexed{i,g->val card=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(12,7,12,7);background=GradientDrawable().apply{setColor(0xFF30385F.toInt());cornerRadius=15f};isFocusable=true;isFocusableInTouchMode=true;setOnFocusChangeListener{v,f->v.background=GradientDrawable().apply{setColor(if(f)0xFF4A568C.toInt() else 0xFF30385F.toInt());cornerRadius=15f;if(f)setStroke(3,0xFFFFD166.toInt())}};setOnClickListener{startActivity(Intent(this@MainActivity,GameActivity::class.java).putExtra("game_index",ArcadeCatalog.games.indexOf(g)))}}
+ val emoji=when(g.mode){GameMode.RACE->"🏎";GameMode.TANK->"🛡";GameMode.DUCK->"🎯";GameMode.PLATFORM->"🦘";GameMode.MAZE->"🧭";GameMode.BREAKOUT->"🧱";GameMode.MEMORY->"🧠";GameMode.PUZZLE->"🧩";GameMode.ADVENTURE->"🗺";GameMode.SHOOTER->"🚀"}
+ card.addView(TextView(this).apply{text=emoji;textSize=26f;gravity=Gravity.CENTER;background=GradientDrawable().apply{setColor(colors[i%colors.size]);cornerRadius=13f}},LinearLayout.LayoutParams(58,54))
+ val info=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(13,0,0,0)}
+ info.addView(TextView(this).apply{text=g.title;textSize=17f;typeface=Typeface.DEFAULT_BOLD;setTextColor(Color.WHITE)})
+ info.addView(TextView(this).apply{text=g.subtitle;textSize=12f;setTextColor(0xFFD0D6F3.toInt())})
+ card.addView(info,LinearLayout.LayoutParams(0,-2,1f));card.addView(TextView(this).apply{text="PLAY ›";textSize=13f;typeface=Typeface.DEFAULT_BOLD;setTextColor(0xFFFFD166.toInt())})
+ val p=LinearLayout.LayoutParams(-1,70);p.bottomMargin=8;list.addView(card,p)}
+ list.getChildAt(0)?.post{list.getChildAt(0).requestFocus()}}
 }
