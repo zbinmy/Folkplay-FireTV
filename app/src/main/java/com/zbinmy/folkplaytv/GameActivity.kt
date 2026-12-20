@@ -41,7 +41,7 @@ private class GameCanvas(context:android.content.Context, private val index:Int,
  private var ballY=0.5f
  private var ballDx=0.009f
  private var ballDy=0.012f
- private var tiles=IntArray(16){if(it==15)0 else it+1}
+ private var tiles=IntArray(16){if(it==15)0 else it+1}.also{it.shuffle(rng)}
  private var storyStep=0
  private var tankAngle=0f
  private var jumpVelocity=0f
@@ -93,7 +93,7 @@ private class GameCanvas(context:android.content.Context, private val index:Int,
  else->return false};invalidate();return true}
  private fun action(){when(game.mode){GameMode.DUCK->{val hit=targets.indexOfFirst{kotlin.math.abs(k.first-x)<.07f&&kotlin.math.abs(k.second-y)<.07f};if(hit>=0){score+=10;targets[hit]=Pair(rng.nextFloat(),.2f+rng.nextFloat()*.5f)}else lives--}
  GameMode.TANK,GameMode.SHOOTER->{bullets.add(Pair(x,y));score+=1}
- GameMode.MEMORY->{if(cursor !in revealed&&!matched.contains(cursor)){revealed.add(cursor);if(revealed.size==2){val a=revealed.toList();if(cards[a[0]]==cards[a[1]]){matched.addAll(a);score+=20};revealed.clear()}}}
+ GameMode.MEMORY->{if(revealed.size>=2)revealed.clear();if(cursor !in revealed&&!matched.contains(cursor)){revealed.add(cursor);if(revealed.size==2){val a=revealed.toList();if(cards[a[0]]==cards[a[1]]){matched.addAll(a);score+=20;revealed.clear()}}}}
  GameMode.PUZZLE->{val blank=tiles.indexOf(0);if(kotlin.math.abs(blank/4-cursor/4)+kotlin.math.abs(blank%4-cursor%4)==1){tiles[blank]=tiles[cursor];tiles[cursor]=0;score+=1}}
  GameMode.ADVENTURE->{storyStep++;score+=5}
  GameMode.BREAKOUT->{ballDx=if(ballDx>0)-.009f else .009f;score+=1}
