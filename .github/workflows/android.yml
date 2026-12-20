@@ -49,8 +49,9 @@ jobs:
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
-          apksigner verify --verbose "$APK"
-          aapt dump badging "$APK" | grep -E "package: name='com.zbinmy.folkplaytv'|application-label:'TVCAD Arcade'"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/apksigner" verify --verbose "$APK"
+          "$BT/aapt" dump badging "$APK" | grep -E "package: name='com.zbinmy.folkplaytv'|application-label:'TVCAD Arcade'"
       - uses: actions/upload-artifact@v4
         with:
           name: TVCAD-1.0.0-FireTV-release
