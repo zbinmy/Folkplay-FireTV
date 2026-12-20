@@ -251,8 +251,14 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 if (ballY < .12f) ballVy = abs(ballVy)
                 if (ballY > .80f && abs(ballX - paddleX) < .12f) ballVy = -abs(ballVy)
                 if (ballY > .90f) { lives--; ballLaunched = false; ballX = paddleX; ballY = .70f; if (lives <= 0) endGame("BRICK BREAKER OVER") }
-                for (i in bricks.indices) if (bricks[i]) { val col = i % 8; val row = i / 8; val bx = .10f + col * .10f; val by = .17f + row * .055f
-                    if (abs(ballX - bx) < .05f && abs(ballY - by) < .035f) { bricks[i] = false; ballVy = abs(ballVy); score += 5; break }
+                for (i in bricks.indices) if (bricks[i]) {
+                    val col = i % 8; val row = i / 8
+                    val brickWidth = (w - 150f) / 8f
+                    val bx = (75f + col * brickWidth + (brickWidth - 5f) / 2f) / w
+                    val by = (134f + row * 34f) / h
+                    val hitX = (brickWidth / 2f + 10f) / w
+                    val hitY = 24f / h
+                    if (abs(ballX - bx) < hitX && abs(ballY - by) < hitY) { bricks[i] = false; ballVy = abs(ballVy); score += 5; break }
                 }
                 if (bricks.none { it }) endGame("ALL BRICKS CLEARED!")
             }
