@@ -47,6 +47,8 @@ private class GameCanvas(context: android.content.Context, private val index: In
     private var crossX = 0.5f
     private var crossY = 0.48f
     private var tankAngle = 0f
+    private var facingX = 0f
+    private var facingY = -1f
     private var raceCarX = 0.5f
     private var raceObstacles = mutableListOf<Actor>()
     private var targets = mutableListOf<Actor>()
@@ -85,7 +87,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
     private fun resetGame() {
         score = 0; lives = 3; frame = 0; finished = false; started = false
         px = 0.5f; py = 0.72f; cursor = 0; choice = 0; storyStep = 0
-        crossX = 0.5f; crossY = 0.48f; tankAngle = 0f; raceCarX = 0.5f
+        crossX = 0.5f; crossY = 0.48f; tankAngle = 0f; facingX = 0f; facingY = -1f; raceCarX = 0.5f
         raceObstacles.clear(); targets.clear(); enemies.clear(); bullets.clear(); coins.clear()
         mazeX = 1; mazeY = 1; jumpV = 0f; grounded = false
         paddleX = 0.5f; ballX = 0.5f; ballY = 0.70f; ballVx = 0.008f; ballVy = -0.012f; ballLaunched = false
@@ -228,15 +230,17 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 enemies.forEach { if (it.active) { val dx = px - it.x; val dy = py - it.y; val d = kotlin.math.sqrt((dx * dx + dy * dy).toDouble()).toFloat().coerceAtLeast(.001f); it.x += dx / d * .0018f; it.y += dy / d * .0018f
                     if (d < .055f) { lives--; it.x = rng.nextFloat() * .8f + .1f; it.y = rng.nextFloat() * .45f + .1f; if (lives <= 0) endGame("TANK BASE LOST") }
                 } }
-                bullets.forEach { it.y -= .018f; enemies.forEach { e -> if (e.active && abs(it.x - e.x) < .04f && abs(it.y - e.y) < .04f) { e.active = false; score += 10; it.active = false } } }
+                bullets.forEach { it.x += it.vx; it.y += it.vy; enemies.forEach { e -> if (e.active && abs(it.x - e.x) < .04f && abs(it.y - e.y) < .04f) { e.active = false; score += 10; it.active = false } } }
                 bullets.removeAll { !it.active || it.y < .08f }
                 if (enemies.none { it.active }) repeat(3) { enemies.add(Actor(.1f + rng.nextFloat() * .8f, .12f + rng.nextFloat() * .5f)) }
             }
             GameMode.PLATFORM -> {
-                jumpV += .006f; py += jumpV
+                val previousFoot = py + .025f
+                jumpV += .0028f
+                py += jumpV
                 val foot = py + .025f
                 grounded = false
-                platforms.forEach { if (px > it[0] && px < it[2] && foot >= it[1] && foot <= it[1] + .05f && jumpV >= 0f) { py = it[1] - .025f; jumpV = 0f; grounded = true } }
+                platforms.forEach { if (px > it[0] && px < it[2] && jumpV >= 0f && previousFoot <= it[1] && foot >= it[1]) { py = it[1] - .025f; jumpV = 0f; grounded = true } }
                 if (py > .84f) { lives--; px = .08f; py = .72f; jumpV = 0f; if (lives <= 0) endGame("FALLEN OFF THE TRAIL") }
                 coins.forEach { if (it.active && abs(px - it.x) < .035f && abs(py - it.y) < .05f) { it.active = false; score += 5 } }
                 if (px > .90f && py < .45f) endGame("LEVEL COMPLETE!")
@@ -255,7 +259,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
             GameMode.MEMORY -> if (mismatchTicks > 0) { mismatchTicks--; if (mismatchTicks == 0) { for (i in revealed.indices) if (!matched[i]) revealed[i] = false; firstCard = -1 } }
             GameMode.SHOOTER -> {
                 enemies.forEach { if (it.active) { it.y += .0025f; if (it.y > .82f) { it.y = .12f; it.x = .1f + rng.nextFloat() * .8f; lives--; if (lives <= 0) endGame("SPACE DEFENCE FAILED") } } }
-                bullets.forEach { b -> b.y -= .018f; enemies.forEach { e -> if (e.active && abs(b.x - e.x) < .035f && abs(b.y - e.y) < .035f) { e.active = false; b.active = false; score += 10 } } }
+                bullets.forEach { b -> b.x += b.vx; b.y += b.vy; enemies.forEach { e -> if (e.active && abs(b.x - e.x) < .035f && abs(b.y - e.y) < .035f) { e.active = false; b.active = false; score += 10 } } }
                 bullets.removeAll { !it.active || it.y < .08f }
                 if (enemies.none { it.active }) repeat(7) { enemies.add(Actor(.1f + rng.nextFloat() * .8f, .12f + rng.nextFloat() * .35f)) }
             }
@@ -275,6 +279,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 GameMode.BREAKOUT -> paddleX = (paddleX - .05f).coerceAtLeast(.12f)
                 GameMode.DUCK -> crossX = (crossX - .045f).coerceAtLeast(.08f)
                 GameMode.RACE -> raceCarX = (raceCarX - .045f).coerceAtLeast(.30f)
+                GameMode.TANK, GameMode.SHOOTER -> { px = (px - .045f).coerceAtLeast(.08f); facingX = -1f; facingY = 0f; tankAngle = 270f }
                 else -> px = (px - .045f).coerceAtLeast(.08f)
             }
             KeyEvent.KEYCODE_DPAD_RIGHT -> when (game.mode) {
@@ -284,23 +289,24 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 GameMode.BREAKOUT -> paddleX = (paddleX + .05f).coerceAtMost(.88f)
                 GameMode.DUCK -> crossX = (crossX + .045f).coerceAtMost(.92f)
                 GameMode.RACE -> raceCarX = (raceCarX + .045f).coerceAtMost(.70f)
+                GameMode.TANK, GameMode.SHOOTER -> { px = (px + .045f).coerceAtMost(.92f); facingX = 1f; facingY = 0f; tankAngle = 90f }
                 else -> px = (px + .045f).coerceAtMost(.92f)
             }
             KeyEvent.KEYCODE_DPAD_UP -> when (game.mode) {
                 GameMode.MEMORY, GameMode.PUZZLE -> cursor = (cursor - 4).coerceAtLeast(0)
                 GameMode.DUCK -> crossY = (crossY - .045f).coerceAtLeast(.15f)
                 GameMode.MAZE -> moveMaze(0, -1)
-                GameMode.TANK -> { py = (py - .035f).coerceAtLeast(.18f); tankAngle = 0f }
-                GameMode.PLATFORM -> if (grounded || jumpV == 0f) { jumpV = -.10f; grounded = false }
-                GameMode.SHOOTER -> py = (py - .04f).coerceAtLeast(.18f)
+                GameMode.TANK -> { py = (py - .035f).coerceAtLeast(.18f); facingX = 0f; facingY = -1f; tankAngle = 0f }
+                GameMode.PLATFORM -> if (grounded || jumpV == 0f) { jumpV = -.045f; grounded = false }
+                GameMode.SHOOTER -> { py = (py - .04f).coerceAtLeast(.18f); facingX = 0f; facingY = -1f }
                 else -> py = (py - .04f).coerceAtLeast(.15f)
             }
             KeyEvent.KEYCODE_DPAD_DOWN -> when (game.mode) {
                 GameMode.MEMORY, GameMode.PUZZLE -> cursor = (cursor + 4).coerceAtMost(15)
                 GameMode.DUCK -> crossY = (crossY + .045f).coerceAtMost(.78f)
                 GameMode.MAZE -> moveMaze(0, 1)
-                GameMode.TANK -> { py = (py + .035f).coerceAtMost(.78f); tankAngle = 180f }
-                GameMode.SHOOTER -> py = (py + .04f).coerceAtMost(.80f)
+                GameMode.TANK -> { py = (py + .035f).coerceAtMost(.78f); facingX = 0f; facingY = 1f; tankAngle = 180f }
+                GameMode.SHOOTER -> { py = (py + .04f).coerceAtMost(.80f); facingX = 0f; facingY = 1f }
                 else -> py = (py + .04f).coerceAtMost(.80f)
             }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_A -> action()
@@ -321,7 +327,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 if (hit != null) { hit.active = false; score += 10; hit.x = .1f + rng.nextFloat() * .8f; hit.y = .18f + rng.nextFloat() * .5f; hit.active = true }
                 else { lives--; if (lives <= 0) endGame("TARGET PRACTICE OVER") }
             }
-            GameMode.TANK, GameMode.SHOOTER -> bullets.add(Actor(px, py - .03f))
+            GameMode.TANK, GameMode.SHOOTER -> bullets.add(Actor(px, py, facingX * .018f, facingY * .018f))
             GameMode.MEMORY -> flipCard()
             GameMode.PUZZLE -> {
                 val blank = tiles.indexOf(0)
@@ -343,5 +349,5 @@ private class GameCanvas(context: android.content.Context, private val index: In
             else mismatchTicks = 35
         }
     }
-    private fun endGame(text: String) { finished = true; started = false; message = text + "  •  SCORE " + score }
+    private fun endGame(text: String) { finished = true; started = false; message = text + "  •  SCORE " + score; postInvalidateOnAnimation() }
 }
