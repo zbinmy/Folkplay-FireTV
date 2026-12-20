@@ -225,7 +225,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
             }
             GameMode.DUCK -> targets.forEach { it.x += it.vx; if (it.x < .08f || it.x > .92f) it.vx = -it.vx }
             GameMode.TANK -> {
-                enemies.forEach { if (it.active) { val dx = px - it.x; val dy = py - it.y; val d = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(.001f); it.x += dx / d * .0018f; it.y += dy / d * .0018f
+                enemies.forEach { if (it.active) { val dx = px - it.x; val dy = py - it.y; val d = kotlin.math.sqrt((dx * dx + dy * dy).toDouble()).toFloat().coerceAtLeast(.001f); it.x += dx / d * .0018f; it.y += dy / d * .0018f
                     if (d < .055f) { lives--; it.x = rng.nextFloat() * .8f + .1f; it.y = rng.nextFloat() * .45f + .1f; if (lives <= 0) endGame("TANK BASE LOST") }
                 } }
                 bullets.forEach { it.y -= .018f; enemies.forEach { e -> if (e.active && abs(it.x - e.x) < .04f && abs(it.y - e.y) < .04f) { e.active = false; score += 10; it.active = false } } }
