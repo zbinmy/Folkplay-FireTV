@@ -6,7 +6,7 @@ android {
     defaultConfig {
         applicationId = "com.zbinmy.folkplaytv"
         minSdk = 24
-        targetSdk = 28
+        targetSdk = 35
         versionCode = 100
         versionName = "1.0.0"
     }
