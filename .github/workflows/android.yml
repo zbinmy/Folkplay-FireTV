@@ -48,7 +48,7 @@ jobs:
           echo "TVCAD_KEY_PASSWORD=$KEYPASS" >> "$GITHUB_ENV"
           echo "TVCAD_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
       - name: Build release APK
-        run: gradle --no-daemon clean assembleRelease
+        run: gradle --no-daemon clean lintRelease testReleaseUnitTest assembleRelease
       - name: Verify APK signature and package
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
