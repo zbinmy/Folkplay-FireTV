@@ -10,7 +10,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,38 +26,37 @@ jobs:
           packages: platform-tools
       - name: Install Android SDK
         run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - name: Prepare release signing
+      - name: Compile, lint and test before signing
+        run: gradle --no-daemon clean lintRelease testReleaseUnitTest
+      - name: Prepare and validate permanent release signing
         shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.TVCAD_RELEASE_KEYSTORE_BASE64 }}
+          STOREPASS: ${{ secrets.TVCAD_STORE_PASSWORD }}
+          KEYPASS: ${{ secrets.TVCAD_KEY_PASSWORD }}
+          ALIAS: ${{ secrets.TVCAD_KEY_ALIAS }}
         run: |
+          set -euo pipefail
           KEYSTORE="$RUNNER_TEMP/tvcad-release.jks"
-          KEYSTORE_B64="${{ secrets.TVCAD_RELEASE_KEYSTORE_BASE64 }}"
-          STOREPASS="${{ secrets.TVCAD_STORE_PASSWORD }}"
-          KEYPASS="${{ secrets.TVCAD_KEY_PASSWORD }}"
-          ALIAS="${{ secrets.TVCAD_KEY_ALIAS }}"
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$STOREPASS" ] && [ -n "$KEYPASS" ] && [ -n "$ALIAS" ]; then
-            # GitHub secret should be the complete Base64 text file; tolerate only pasted whitespace.
-            CLEAN_B64="$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]')"
-            if ! printf '%s' "$CLEAN_B64" | base64 --decode > "$KEYSTORE"; then
-              echo "::error::TVCAD_RELEASE_KEYSTORE_BASE64 is not valid Base64. Re-enter the complete contents of TVCAD_RELEASE_KEYSTORE_BASE64.txt."
-              exit 1
-            fi
-            if ! keytool -list -keystore "$KEYSTORE" -storepass "$STOREPASS" -alias "$ALIAS" >/dev/null 2>&1; then
-              echo "::error::Decoded keystore does not match TVCAD_KEY_ALIAS / TVCAD_STORE_PASSWORD. Re-enter all four TVCAD signing secrets from the same signing-details file."
-              exit 1
-            fi
-          else
-            STOREPASS="$(openssl rand -hex 16)"
-            KEYPASS="$STOREPASS"
-            ALIAS="tvcad-temporary"
-            keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$STOREPASS" -keypass "$KEYPASS" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=TVCAD, OU=Apps, O=zbinmy, L=RAK, ST=RAK, C=AE"
-            echo "::warning::TVCAD_RELEASE_KEYSTORE_BASE64 and matching signing secrets are not configured. This build uses a temporary signing identity; future updates will require uninstalling this APK."
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STOREPASS" ] || [ -z "$KEYPASS" ] || [ -z "$ALIAS" ]; then
+            echo "::error::One or more permanent TVCAD signing secrets are missing. No temporary signing key will be used."
+            exit 1
+          fi
+          CLEAN_B64="$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]')"
+          if ! printf '%s' "$CLEAN_B64" | base64 --decode > "$KEYSTORE"; then
+            echo "::error::TVCAD_RELEASE_KEYSTORE_BASE64 is invalid. Paste the complete contents of TVCAD_RELEASE_KEYSTORE_BASE64.txt into that secret."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$KEYSTORE" -storepass "$STOREPASS" -alias "$ALIAS" >/dev/null 2>&1; then
+            echo "::error::Decoded JKS does not match TVCAD_STORE_PASSWORD and TVCAD_KEY_ALIAS. Re-enter the matching values from TVCAD-signing-details.txt."
+            exit 1
           fi
           echo "TVCAD_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
           echo "TVCAD_STORE_PASSWORD=$STOREPASS" >> "$GITHUB_ENV"
           echo "TVCAD_KEY_PASSWORD=$KEYPASS" >> "$GITHUB_ENV"
           echo "TVCAD_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
-      - name: Build release APK
-        run: gradle --no-daemon clean lintRelease testReleaseUnitTest assembleRelease
+      - name: Assemble signed release APK
+        run: gradle --no-daemon assembleRelease
       - name: Verify APK signature and package
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
