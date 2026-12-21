@@ -35,7 +35,16 @@ jobs:
           KEYPASS="${{ secrets.TVCAD_KEY_PASSWORD }}"
           ALIAS="${{ secrets.TVCAD_KEY_ALIAS }}"
           if [ -n "$KEYSTORE_B64" ] && [ -n "$STOREPASS" ] && [ -n "$KEYPASS" ] && [ -n "$ALIAS" ]; then
-            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE"
+            # GitHub secret should be the complete Base64 text file; tolerate only pasted whitespace.
+            CLEAN_B64="$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]')"
+            if ! printf '%s' "$CLEAN_B64" | base64 --decode > "$KEYSTORE"; then
+              echo "::error::TVCAD_RELEASE_KEYSTORE_BASE64 is not valid Base64. Re-enter the complete contents of TVCAD_RELEASE_KEYSTORE_BASE64.txt."
+              exit 1
+            fi
+            if ! keytool -list -keystore "$KEYSTORE" -storepass "$STOREPASS" -alias "$ALIAS" >/dev/null 2>&1; then
+              echo "::error::Decoded keystore does not match TVCAD_KEY_ALIAS / TVCAD_STORE_PASSWORD. Re-enter all four TVCAD signing secrets from the same signing-details file."
+              exit 1
+            fi
           else
             STOREPASS="$(openssl rand -hex 16)"
             KEYPASS="$STOREPASS"
