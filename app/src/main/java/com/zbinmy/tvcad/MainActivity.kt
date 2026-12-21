@@ -23,9 +23,9 @@ class MainActivity : Activity() {
  titles.addView(TextView(this).apply{text="TVCAD ARCADE";textSize=28f;typeface=Typeface.DEFAULT_BOLD;setTextColor(Color.WHITE)})
  titles.addView(TextView(this).apply{text="PLAY • EXPLORE • HAVE FUN";textSize=12f;setTextColor(0xFFBFC7EE.toInt())})
  header.addView(titles);root.addView(header)
- val count=TextView(this).apply{text="65 ARCADE GAMES • USE YOUR TV REMOTE";textSize=14f;setTextColor(0xFFFFD166.toInt());setPadding(2,12,0,10)};root.addView(count)
+ val count=TextView(this).apply{text="${ArcadeCatalog.games.size} ARCADE GAMES • USE YOUR TV REMOTE";textSize=14f;setTextColor(0xFFFFD166.toInt());setPadding(2,12,0,10)};root.addView(count)
  val catScroll=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false};val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
- listOf("ALL","ARCADE","ACTION","RACING","ADVENTURE").forEach{c->val chip=TextView(this).apply{text=c;textSize=12f;typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;setTextColor(Color.WHITE);setPadding(15,9,15,9);isFocusable=true;isFocusableInTouchMode=true;background=chipBg(c==category);setOnClickListener{category=c;render(count)}};val p=LinearLayout.LayoutParams(-2,42);p.rightMargin=7;row.addView(chip,p)}
+ listOf("ALL","ARCADE","ACTION","RACING","PUZZLE").forEach{c->val chip=TextView(this).apply{text=c;textSize=12f;typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;setTextColor(Color.WHITE);setPadding(15,9,15,9);isFocusable=true;isFocusableInTouchMode=true;background=chipBg(c==category);setOnClickListener{category=c;render(count)}};val p=LinearLayout.LayoutParams(-2,42);p.rightMargin=7;row.addView(chip,p)}
  catScroll.addView(row);root.addView(catScroll,LinearLayout.LayoutParams(-1,48))
  list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};val scroll=ScrollView(this).apply{isVerticalScrollBarEnabled=false;addView(list)};root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  root.addView(TextView(this).apply{text="REMOTE: D-PAD BROWSE     OK PLAY     BACK MENU";textSize=12f;setTextColor(0xFFBFC7EE.toInt());gravity=Gravity.CENTER;setPadding(0,8,0,0)})
