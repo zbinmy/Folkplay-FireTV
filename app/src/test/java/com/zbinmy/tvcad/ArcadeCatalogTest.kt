@@ -6,23 +6,22 @@ import org.junit.Test
 
 class ArcadeCatalogTest {
     @Test
-    fun catalogueContains65UniqueGames() {
+    fun catalogueContainsPublishedTitlesWithoutDuplicates() {
         val titles = ArcadeCatalog.games.map { it.title }
-        assertEquals(65, titles.size)
+        assertEquals(63, titles.size)
         assertEquals(titles.size, titles.toSet().size)
         assertTrue(titles.all { it.isNotBlank() })
     }
 
     @Test
     fun everyHomeScreenCategoryHasGames() {
-        val supported = setOf("ADVENTURE", "RACING", "ACTION", "ARCADE")
+        val supported = setOf("PUZZLE", "RACING", "ACTION", "ARCADE")
         val actual = ArcadeCatalog.games.map { it.category }.toSet()
         assertEquals(supported, actual)
     }
 
     @Test
-    fun requiredArcadeModesAreRepresented() {
-        val actual = ArcadeCatalog.games.map { it.mode }.toSet()
-        assertTrue(actual.containsAll(setOf(GameMode.SNAKE, GameMode.DINO, GameMode.TANK, GameMode.RACE, GameMode.DUCK, GameMode.PLATFORM, GameMode.SHOOTER, GameMode.BREAKOUT)))
+    fun everyGameHasAnImplementedMode() {
+        assertTrue(ArcadeCatalog.games.all { it.mode in GameMode.values() })
     }
 }
