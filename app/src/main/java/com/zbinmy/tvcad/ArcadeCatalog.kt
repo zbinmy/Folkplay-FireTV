@@ -1,6 +1,6 @@
 package com.zbinmy.tvcad
 
-enum class GameMode { MAZE, RACE, TANK, DUCK, PLATFORM, BREAKOUT, MEMORY, PUZZLE, ADVENTURE, SHOOTER, SNAKE, DINO }
+enum class GameMode { MAZE, RACE, TANK, DUCK, PLATFORM, BREAKOUT, MEMORY, PUZZLE, ADVENTURE, SHOOTER, SNAKE, DINO, BUBBLE, MATCH3, STACK }
 
 data class ArcadeGame(val title: String, val category: String, val mode: GameMode, val subtitle: String)
 
