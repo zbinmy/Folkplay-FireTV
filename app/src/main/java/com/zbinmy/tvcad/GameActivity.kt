@@ -230,6 +230,28 @@ private class GameCanvas(context: android.content.Context, private val index: In
         drawText(c, "MOVE   •   OK FIRE", w * .40f, h - 54f, Color.WHITE, 14f, true)
     }
 
+    private fun drawSnake(c: Canvas, w: Float, h: Float) {
+        rect(c, w * .12f, 112f, w * .88f, h - 48f, 0xFF183B3B.toInt(), 12f)
+        val cellW = w * .76f / 20f
+        val cellH = (h - 175f) / 12f
+        snake.forEachIndexed { i, part ->
+            rect(c, w * .12f + part.first * cellW + 2f, 112f + part.second * cellH + 2f,
+                w * .12f + (part.first + 1) * cellW - 2f, 112f + (part.second + 1) * cellH - 2f,
+                if (i == 0) 0xFFFFD166.toInt() else 0xFF55D6BE.toInt(), 5f)
+        }
+        circle(c, w * .12f + (snakeFood.first + .5f) * cellW, 112f + (snakeFood.second + .5f) * cellH, minOf(cellW, cellH) * .32f, 0xFFFF6B6B.toInt())
+        drawText(c, "D-PAD STEER  •  EAT THE FRUIT  •  DON'T HIT THE WALL", w * .22f, h - 54f, Color.WHITE, 14f, true)
+    }
+
+    private fun drawDino(c: Canvas, w: Float, h: Float) {
+        rect(c, 42f, 112f, w - 42f, h - 48f, 0xFFB8D9E8.toInt(), 14f)
+        rect(c, 42f, h * .78f, w - 42f, h * .79f, 0xFF477A56.toInt(), 3f)
+        circle(c, w * px, h * py, 22f, 0xFF2D8C62.toInt())
+        rect(c, w * px + 7f, h * py - 23f, w * px + 25f, h * py - 5f, 0xFF2D8C62.toInt(), 5f)
+        dinoObstacles.forEach { rect(c, w * it.x - 12f, h * .69f, w * it.x + 12f, h * .78f, 0xFFB65B3A.toInt(), 4f) }
+        drawText(c, "DISTANCE  $dinoDistance   •   UP / OK TO JUMP", w * .32f, h - 54f, 0xFF20344A.toInt(), 14f, true)
+    }
+
     private fun tick(w: Float, h: Float) {
         frame++
         when (game.mode) {
@@ -276,6 +298,35 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 if (bricks.none { it }) endGame("ALL BRICKS CLEARED!")
             }
             GameMode.MEMORY -> if (mismatchTicks > 0) { mismatchTicks--; if (mismatchTicks == 0) { for (i in revealed.indices) if (!matched[i]) revealed[i] = false; firstCard = -1 } }
+            GameMode.SNAKE -> {
+                snakeTick++
+                if (snakeTick >= 6) {
+                    snakeTick = 0
+                    val head = snake.first()
+                    val next = Pair(head.first + snakeDx, head.second + snakeDy)
+                    if (next.first !in 0..19 || next.second !in 0..11 || snake.dropLast(1).contains(next)) {
+                        endGame("SNAKE GAME OVER")
+                    } else {
+                        snake.add(0, next)
+                        if (next == snakeFood) {
+                            score += 10
+                            do { snakeFood = Pair(rng.nextInt(20), rng.nextInt(12)) } while (snake.contains(snakeFood))
+                        } else snake.removeAt(snake.lastIndex)
+                    }
+                }
+            }
+            GameMode.DINO -> {
+                dinoDistance++
+                if (dinoDistance % 10 == 0) score++
+                jumpV += .0032f
+                py += jumpV
+                if (py >= .76f) { py = .76f; jumpV = 0f; grounded = true }
+                dinoObstacles.forEach {
+                    it.x -= .012f + dinoDistance * .000005f
+                    if (it.x < .12f) { it.x = 1.02f + rng.nextFloat() * .55f; score += 5 }
+                    if (it.x in .17f.. .27f && py > .68f) endGame("DINO RUN OVER")
+                }
+            }
             GameMode.SHOOTER -> {
                 enemies.forEach { if (it.active) { it.y += .0025f; if (it.y > .82f) { it.y = .12f; it.x = .1f + rng.nextFloat() * .8f; lives--; if (lives <= 0) endGame("SPACE DEFENCE FAILED") } } }
                 bullets.forEach { b -> b.x += b.vx; b.y += b.vy; enemies.forEach { e -> if (e.active && abs(b.x - e.x) < .035f && abs(b.y - e.y) < .035f) { e.active = false; b.active = false; score += 10 } } }
