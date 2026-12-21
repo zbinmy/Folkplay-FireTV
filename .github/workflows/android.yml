@@ -1,4 +1,7 @@
 name: TVCAD Fire TV release
+concurrency:
+  group: tvcad-release-${{ github.ref }}
+  cancel-in-progress: true
 # Commit-triggered rerun after signing secret update.
 on:
   push:
