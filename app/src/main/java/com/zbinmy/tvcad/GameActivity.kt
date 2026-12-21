@@ -397,6 +397,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
     }
     private fun action() {
         when (game.mode) {
+            GameMode.DINO -> { if (py >= .75f) { jumpV = -.055f; grounded = false } }
             GameMode.DUCK -> {
                 val hit = targets.firstOrNull { it.active && abs(it.x - crossX) < .065f && abs(it.y - crossY) < .065f }
                 if (hit != null) { hit.active = false; score += 10; hit.x = .1f + rng.nextFloat() * .8f; hit.y = .18f + rng.nextFloat() * .5f; hit.active = true }
