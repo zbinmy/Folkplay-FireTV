@@ -1,4 +1,5 @@
 name: TVCAD Fire TV release
+# Commit-triggered rerun after signing secret update.
 on:
   push:
     branches: [ main, tvcad-1.0-rebuild ]
