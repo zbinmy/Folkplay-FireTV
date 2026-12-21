@@ -50,13 +50,8 @@ jobs:
             echo "::error::The keystore secret contains characters outside the standard Base64 alphabet."
             exit 1
           fi
-          ACTUAL_SHA="$(printf '%s' "$CLEAN_B64" | sha256sum | awk '{print $1}')"
-          EXPECTED_SHA="d8f05301ad2e9bab4a33ddd4ee3773709ff0f56bf923ed1900d75df49abc874b"
-          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
-            echo "::error::The GitHub keystore secret does not match the generated TVCAD Base64 file after whitespace removal."
-            echo "::error::Replace TVCAD_RELEASE_KEYSTORE_BASE64 with the entire file contents; do not paste a shortened or partial value."
-            exit 1
-          fi
+          # Do not pin the secret to a previous keystore checksum. Validate the
+          # supplied JKS using keytool and the matching credentials below instead.
           if ! printf '%s' "$CLEAN_B64" | base64 --decode > "$KEYSTORE"; then
             echo "::error::The matching Base64 value could not be decoded by the runner."
             exit 1
