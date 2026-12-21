@@ -60,12 +60,20 @@ jobs:
             echo "::error::The matching Base64 value could not be decoded by the runner."
             exit 1
           fi
-          if ! keytool -list -keystore "$KEYSTORE" -storepass "$STOREPASS" -alias "$ALIAS" >/dev/null 2>&1; then
-            echo "::error::The decoded keystore is not readable with TVCAD_STORE_PASSWORD and TVCAD_KEY_ALIAS."
+          # First test the store password without an alias, so the failure is unambiguous.
+          if ! keytool -list -keystore "$KEYSTORE" -storepass "$STOREPASS" >/dev/null 2>"$RUNNER_TEMP/store-check.err"; then
+            echo "::error::TVCAD_STORE_PASSWORD was rejected by the decoded keystore. The Base64 file itself matched."
+            cat "$RUNNER_TEMP/store-check.err"
             exit 1
           fi
-          if ! keytool -certreq -alias "$ALIAS" -keystore "$KEYSTORE" -storepass "$STOREPASS" -keypass "$KEYPASS" -file "$RUNNER_TEMP/tvcad-signing-check.csr" >/dev/null 2>&1; then
-            echo "::error::TVCAD_KEY_PASSWORD is incorrect for the selected private-key alias."
+          if ! keytool -list -keystore "$KEYSTORE" -storepass "$STOREPASS" -alias "$ALIAS" >/dev/null 2>"$RUNNER_TEMP/alias-check.err"; then
+            echo "::error::TVCAD_STORE_PASSWORD is valid, but TVCAD_KEY_ALIAS does not identify an entry in this keystore."
+            cat "$RUNNER_TEMP/alias-check.err"
+            exit 1
+          fi
+          if ! keytool -certreq -alias "$ALIAS" -keystore "$KEYSTORE" -storepass "$STOREPASS" -keypass "$KEYPASS" -file "$RUNNER_TEMP/tvcad-signing-check.csr" >/dev/null 2>"$RUNNER_TEMP/keypass-check.err"; then
+            echo "::error::The store password and alias are valid, but TVCAD_KEY_PASSWORD was rejected for the private key."
+            cat "$RUNNER_TEMP/keypass-check.err"
             exit 1
           fi
           rm -f "$RUNNER_TEMP/tvcad-signing-check.csr"
