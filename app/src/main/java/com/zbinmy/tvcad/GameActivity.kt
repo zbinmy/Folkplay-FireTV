@@ -81,6 +81,13 @@ private class GameCanvas(context: android.content.Context, private val index: In
     private var mismatchTicks = 0
     private val tiles = IntArray(16) { if (it == 15) 0 else it + 1 }
     private var lastTick = 0L
+    private val snake = mutableListOf<Pair<Int, Int>>()
+    private var snakeDx = 1
+    private var snakeDy = 0
+    private var snakeFood = Pair(12, 6)
+    private var snakeTick = 0
+    private val dinoObstacles = mutableListOf<Actor>()
+    private var dinoDistance = 0
 
     init { isFocusable = true; resetGame() }
 
@@ -92,6 +99,10 @@ private class GameCanvas(context: android.content.Context, private val index: In
         mazeX = 1; mazeY = 1; jumpV = 0f; grounded = false
         paddleX = 0.5f; ballX = 0.5f; ballY = 0.70f; ballVx = 0.008f; ballVy = -0.012f; ballLaunched = false
         bricks.fill(true); revealed.fill(false); matched.fill(false); firstCard = -1; mismatchTicks = 0
+        snake.clear(); snake.add(Pair(6, 6)); snake.add(Pair(5, 6)); snake.add(Pair(4, 6))
+        snakeDx = 1; snakeDy = 0; snakeFood = Pair(12, 6); snakeTick = 0
+        dinoObstacles.clear(); dinoDistance = 0; px = .22f; py = .76f; jumpV = 0f
+        repeat(3) { dinoObstacles.add(Actor(1.05f + it * .62f, .76f)) }
         for (i in 0 until 4) raceObstacles.add(Actor(if (i % 2 == 0) 0.38f else 0.62f, -0.2f - i * 0.32f))
         for (i in 0 until 5) targets.add(Actor(0.12f + rng.nextFloat() * 0.76f, 0.20f + rng.nextFloat() * 0.42f, if (i % 2 == 0) 0.003f else -0.003f))
         for (i in 0 until 3) enemies.add(Actor(0.2f + i * 0.3f, 0.18f + rng.nextFloat() * 0.3f))
@@ -123,6 +134,8 @@ private class GameCanvas(context: android.content.Context, private val index: In
             GameMode.PUZZLE -> drawPuzzle(canvas, w, h)
             GameMode.ADVENTURE -> drawAdventure(canvas, w, h)
             GameMode.SHOOTER -> drawShooter(canvas, w, h)
+            GameMode.SNAKE -> drawSnake(canvas, w, h)
+            GameMode.DINO -> drawDino(canvas, w, h)
         }
         if (!started || finished) drawPanel(canvas, w, h, if (finished) message else game.subtitle + "  •  PRESS OK")
         drawText(canvas, "D-PAD MOVE   •   OK ACTION   •   BACK MENU", 34f, h - 22f, 0xFFD4DCF8.toInt(), 13f, true)
@@ -285,6 +298,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 GameMode.BREAKOUT -> paddleX = (paddleX - .05f).coerceAtLeast(.12f)
                 GameMode.DUCK -> crossX = (crossX - .045f).coerceAtLeast(.08f)
                 GameMode.RACE -> raceCarX = (raceCarX - .045f).coerceAtLeast(.30f)
+                GameMode.SNAKE -> if (snakeDx == 0) { snakeDx = -1; snakeDy = 0 }
                 GameMode.TANK, GameMode.SHOOTER -> { px = (px - .045f).coerceAtLeast(.08f); facingX = -1f; facingY = 0f; tankAngle = 270f }
                 else -> px = (px - .045f).coerceAtLeast(.08f)
             }
@@ -295,6 +309,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 GameMode.BREAKOUT -> paddleX = (paddleX + .05f).coerceAtMost(.88f)
                 GameMode.DUCK -> crossX = (crossX + .045f).coerceAtMost(.92f)
                 GameMode.RACE -> raceCarX = (raceCarX + .045f).coerceAtMost(.70f)
+                GameMode.SNAKE -> if (snakeDx == 0) { snakeDx = 1; snakeDy = 0 }
                 GameMode.TANK, GameMode.SHOOTER -> { px = (px + .045f).coerceAtMost(.92f); facingX = 1f; facingY = 0f; tankAngle = 90f }
                 else -> px = (px + .045f).coerceAtMost(.92f)
             }
@@ -304,6 +319,8 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 GameMode.MAZE -> moveMaze(0, -1)
                 GameMode.TANK -> { py = (py - .035f).coerceAtLeast(.18f); facingX = 0f; facingY = -1f; tankAngle = 0f }
                 GameMode.PLATFORM -> if (grounded || jumpV == 0f) { jumpV = -.045f; grounded = false }
+                GameMode.SNAKE -> if (snakeDy == 0) { snakeDx = 0; snakeDy = -1 }
+                GameMode.DINO -> if (py >= .75f) { jumpV = -.055f; grounded = false }
                 GameMode.SHOOTER -> { py = (py - .04f).coerceAtLeast(.18f); facingX = 0f; facingY = -1f }
                 else -> py = (py - .04f).coerceAtLeast(.15f)
             }
@@ -313,6 +330,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 GameMode.MAZE -> moveMaze(0, 1)
                 GameMode.TANK -> { py = (py + .035f).coerceAtMost(.78f); facingX = 0f; facingY = 1f; tankAngle = 180f }
                 GameMode.SHOOTER -> { py = (py + .04f).coerceAtMost(.80f); facingX = 0f; facingY = 1f }
+                GameMode.SNAKE -> if (snakeDy == 0) { snakeDx = 0; snakeDy = 1 }
                 else -> py = (py + .04f).coerceAtMost(.80f)
             }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_A -> action()
