@@ -174,30 +174,94 @@ private class GameCanvas(context: android.content.Context, private val index: In
     }
 
     private fun drawRace(c: Canvas, w: Float, h: Float) {
-        rect(c, w * .25f, 108f, w * .75f, h - 48f, 0xFF343B50.toInt(), 8f)
-        for (i in 0..5) { val yy = 125f + i * ((h - 190f) / 6f); rect(c, w * .495f, yy, w * .505f, yy + 25f, Color.WHITE, 2f) }
-        raceObstacles.forEach { rect(c, w * it.x - 18f, 120f + it.y * (h - 200f), w * it.x + 18f, 158f + it.y * (h - 200f), 0xFFFF8A3D.toInt(), 7f) }
-        rect(c, w * raceCarX - 19f, h * .72f, w * raceCarX + 19f, h * .82f, 0xFF55D6BE.toInt(), 8f)
-        drawText(c, "LEFT / RIGHT TO STEER", w * .37f, h - 54f, Color.WHITE, 14f, true)
+        rect(c, 0f, 105f, w, h, 0xFF183D2D.toInt(), 0f)
+        // roadside scenery and a perspective asphalt circuit
+        for (i in 0..9) {
+            val y = 118f + ((i * 83f + frame * 3.2f) % (h - 130f))
+            rect(c, w*.10f, y, w*.235f, y+7f, if(i%2==0) 0xFFB6D86B.toInt() else 0xFF6DAD55.toInt(), 3f)
+            rect(c, w*.765f, y, w*.90f, y+7f, if(i%2==0) 0xFFB6D86B.toInt() else 0xFF6DAD55.toInt(), 3f)
+        }
+        val road = android.graphics.Path().apply { moveTo(w*.29f,108f); lineTo(w*.71f,108f); lineTo(w*.82f,h-45f); lineTo(w*.18f,h-45f); close() }
+        p.color=0xFF303744.toInt(); c.drawPath(road,p)
+        val edge = android.graphics.Path().apply { moveTo(w*.29f,108f); lineTo(w*.31f,108f); lineTo(w*.20f,h-45f); lineTo(w*.18f,h-45f); close() }
+        p.color=0xFFE8E8E8.toInt(); c.drawPath(edge,p)
+        val edge2 = android.graphics.Path().apply { moveTo(w*.69f,108f); lineTo(w*.71f,108f); lineTo(w*.82f,h-45f); lineTo(w*.80f,h-45f); close() }
+        c.drawPath(edge2,p)
+        for(i in 0..7){val y=125f+((i*72f+frame*4f)%(h-150f));val width=3f+(y/h)*3f;rect(c,w*.5f-width,y,w*.5f+width,y+18f+(y/h)*12f,0xFFE6E5D9.toInt(),2f)}
+        raceObstacles.forEach { drawCar(c,w*it.x,120f+it.y*(h-200f),.72f,0xFFE94F45.toInt()) }
+        drawCar(c,w*raceCarX,h*.76f,1.12f,0xFF20C6B4.toInt())
+        drawText(c,"LEFT / RIGHT TO STEER",w*.37f,h-54f,Color.WHITE,14f,true)
     }
     private fun drawTargets(c: Canvas, w: Float, h: Float) {
-        rect(c, 42f, 108f, w - 42f, h - 48f, 0xFF397D59.toInt(), 18f)
-        circle(c, w * .17f, h * .23f, 30f, 0xFF69C6FF.toInt())
-        targets.forEachIndexed { i, t ->
-            if (t.active) { circle(c, t.x * w, t.y * h, 21f, if (i % 2 == 0) 0xFFFFD166.toInt() else 0xFFFF8A3D.toInt()); circle(c, t.x * w, t.y * h, 8f, Color.WHITE) }
-        }
-        circle(c, crossX * w, crossY * h, 18f, Color.WHITE)
-        p.color = Color.RED; p.style = Paint.Style.STROKE; p.strokeWidth = 3f; c.drawCircle(crossX * w, crossY * h, 27f, p); p.style = Paint.Style.FILL
-        drawText(c, "D-PAD AIM   •   OK SHOOT", w * .39f, h - 54f, Color.WHITE, 14f, true)
+        rect(c,0f,108f,w,h,0xFF76B7D8.toInt(),0f)
+        circle(c,w*.16f,h*.20f,34f,0xFFFFE58A.toInt())
+        // layered woodland range
+        for(i in 0..7){val x=i*w/7f;circle(c,x,h*.66f,70f,if(i%2==0)0xFF347A48.toInt() else 0xFF28663D.toInt());rect(c,x-8f,h*.55f,x+8f,h*.83f,0xFF765036.toInt(),5f)}
+        rect(c,0f,h*.80f,w,h,0xFF6E9B42.toInt(),0f)
+        targets.forEachIndexed { i,t -> if(t.active) drawDuck(c,t.x*w,t.y*h,if(i%2==0)0xFF4B9FE8.toInt() else 0xFFB9A6E8.toInt(),frame) }
+        // arcade light-gun reticle
+        p.color=0xFFFFF5D6.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=3.5f
+        c.drawCircle(crossX*w,crossY*h,25f,p);c.drawCircle(crossX*w,crossY*h,5f,p)
+        c.drawLine(crossX*w-36f,crossY*h,crossX*w-12f,crossY*h,p);c.drawLine(crossX*w+12f,crossY*h,crossX*w+36f,crossY*h,p)
+        c.drawLine(crossX*w,crossY*h-36f,crossX*w,crossY*h-12f,p);c.drawLine(crossX*w,crossY*h+12f,crossX*w,crossY*h+36f,p);p.style=Paint.Style.FILL
+        drawText(c,"D-PAD AIM   •   OK SHOOT",w*.39f,h-54f,Color.WHITE,14f,true)
+    }
+    private fun drawCar(c:Canvas,x:Float,y:Float,scale:Float,color:Int){
+        c.save();c.translate(x,y);c.scale(scale,scale)
+        // tyres, chassis, windscreen, bonnet and lamps
+        rect(c,-23f,-25f,-14f,24f,0xFF10151C.toInt(),4f);rect(c,14f,-25f,23f,24f,0xFF10151C.toInt(),4f)
+        rect(c,-18f,-34f,18f,34f,color,10f);rect(c,-13f,-22f,13f,2f,0xFF9ED7E8.toInt(),5f)
+        rect(c,-11f,8f,11f,24f,0xFF26394A.toInt(),4f)
+        rect(c,-15f,-31f,-7f,-26f,0xFFFFF1B5.toInt(),2f);rect(c,7f,-31f,15f,-26f,0xFFFFF1B5.toInt(),2f)
+        rect(c,-16f,28f,-7f,32f,0xFFFF4A43.toInt(),2f);rect(c,7f,28f,16f,32f,0xFFFF4A43.toInt(),2f)
+        c.restore()
+    }
+    private fun drawDuck(c:Canvas,x:Float,y:Float,color:Int,phase:Int){
+        c.save();c.translate(x,y);val flap=if(phase%18<9)-1f else 1f
+        p.color=color
+        val body=android.graphics.Path().apply{moveTo(-22f,4f);quadTo(-15f,-18f,8f,-12f);quadTo(25f,-7f,20f,9f);quadTo(4f,22f,-15f,13f);close()};c.drawPath(body,p)
+        p.color=0xFF356D9B.toInt();val wing=android.graphics.Path().apply{moveTo(-8f,0f);quadTo(0f,-24f,17f,flap*15f);quadTo(10f,15f,-8f,0f);close()};c.drawPath(wing,p)
+        circle(c,13f,-13f,10f,0xFFF0D9B0.toInt());circle(c,16f,-15f,2.2f,Color.BLACK)
+        p.color=0xFFFFA52E.toInt();val beak=android.graphics.Path().apply{moveTo(21f,-12f);lineTo(34f,-8f);lineTo(21f,-5f);close()};c.drawPath(beak,p)
+        rect(c,-18f,12f,-7f,17f,0xFFFFA52E.toInt(),2f);c.restore()
+    }
+    private fun drawCactus(c:Canvas,x:Float,ground:Float,scale:Float){
+        c.save();c.translate(x,ground);c.scale(scale,scale)
+        rect(c,-9f,-51f,9f,0f,0xFF267C45.toInt(),7f);rect(c,-25f,-35f,-9f,-25f,0xFF267C45.toInt(),5f);rect(c,-25f,-43f,-17f,-25f,0xFF267C45.toInt(),4f)
+        rect(c,9f,-28f,25f,-18f,0xFF267C45.toInt(),5f);rect(c,17f,-36f,25f,-18f,0xFF267C45.toInt(),4f)
+        c.restore()
+    }
+    private fun drawDinosaur(c:Canvas,x:Float,y:Float,scale:Float,phase:Int){
+        c.save();c.translate(x,y);c.scale(scale,scale)
+        val green=0xFF2E865E.toInt()
+        p.color=green
+        val tail=android.graphics.Path().apply{moveTo(-8f,3f);quadTo(-37f,-5f,-46f,-22f);quadTo(-24f,-18f,-5f,-8f);close()};c.drawPath(tail,p)
+        rect(c,-13f,-30f,19f,7f,green,12f);rect(c,3f,-52f,25f,-22f,green,9f);rect(c,12f,-58f,35f,-39f,green,9f)
+        p.color=0xFFB8E6CB.toInt();val belly=android.graphics.Path().apply{moveTo(-3f,-22f);quadTo(9f,-18f,16f,-25f);lineTo(14f,-10f);lineTo(-2f,-10f);close()};c.drawPath(belly,p)
+        rect(c,-8f,2f,0f,16f,green,4f);rect(c,10f,2f,18f,16f,green,4f)
+        circle(c,27f,-51f,2.5f,Color.WHITE);circle(c,28f,-51f,1.2f,Color.BLACK)
+        p.color=0xFF1E6047.toInt();for(i in 0..3){val sx=-9f+i*8f;val spike=android.graphics.Path().apply{moveTo(sx,-28f);lineTo(sx+5f,-40f);lineTo(sx+10f,-27f);close()};c.drawPath(spike,p)}
+        c.restore()
+    }
+    private fun drawZombie(c:Canvas,x:Float,y:Float,scale:Float){
+        c.save();c.translate(x,y);c.scale(scale,scale)
+        circle(c,0f,-12f,15f,0xFF7CA66B.toInt());rect(c,-14f,1f,14f,29f,0xFF526C52.toInt(),7f)
+        rect(c,-19f,5f,-13f,25f,0xFF7CA66B.toInt(),4f);rect(c,13f,5f,19f,25f,0xFF7CA66B.toInt(),4f)
+        circle(c,-5f,-15f,3f,0xFFFFE7A0.toInt());circle(c,5f,-15f,3f,0xFFFFE7A0.toInt())
+        circle(c,-5f,-15f,1.5f,Color.BLACK);circle(c,5f,-15f,1.5f,Color.BLACK)
+        rect(c,-5f,-3f,6f,1f,0xFF352B2B.toInt(),2f);rect(c,-11f,27f,-4f,35f,0xFF353A44.toInt(),3f);rect(c,4f,27f,11f,35f,0xFF353A44.toInt(),3f)
+        c.restore()
     }
     private fun drawTank(c: Canvas, w: Float, h: Float) {
-        rect(c, 42f, 108f, w - 42f, h - 48f, 0xFF355D48.toInt(), 18f)
-        enemies.forEach { if (it.active) { rect(c, it.x * w - 19f, it.y * h - 16f, it.x * w + 19f, it.y * h + 16f, 0xFFFF8A3D.toInt(), 7f) } }
-        c.save(); c.rotate(tankAngle, px * w, py * h)
-        rect(c, px * w - 25f, py * h - 17f, px * w + 25f, py * h + 17f, 0xFFFFD166.toInt(), 7f)
-        rect(c, px * w - 5f, py * h - 38f, px * w + 5f, py * h + 5f, 0xFF202A35.toInt(), 4f); c.restore()
-        bullets.forEach { circle(c, it.x * w, it.y * h, 6f, Color.YELLOW) }
-        drawText(c, "D-PAD DRIVE / AIM   •   OK FIRE", w * .32f, h - 54f, Color.WHITE, 14f, true)
+        rect(c,0f,108f,w,h,0xFF202E2B.toInt(),0f)
+        for(i in 0..12){val x=(i*131f+frame*1.3f)%w;rect(c,x,130f+(i%4)*115f,x+48f,137f+(i%4)*115f,0xFF3D5140.toInt(),3f)}
+        enemies.forEach { if(it.active) drawZombie(c,it.x*w,it.y*h,1.1f) }
+        c.save();c.rotate(tankAngle,px*w,py*h)
+        rect(c,px*w-28f,py*h-18f,px*w+28f,py*h+18f,0xFF202A35.toInt(),9f)
+        rect(c,px*w-20f,py*h-14f,px*w+20f,py*h+14f,0xFF4D9C58.toInt(),8f)
+        rect(c,px*w-5f,py*h-40f,px*w+5f,py*h+5f,0xFF202A35.toInt(),4f);c.restore()
+        bullets.forEach { circle(c,it.x*w,it.y*h,6f,0xFFFFE06B.toInt()) }
+        drawText(c,"D-PAD MOVE / AIM   •   OK FIRE",w*.34f,h-54f,Color.WHITE,14f,true)
     }
     private fun drawMaze(c: Canvas, w: Float, h: Float) {
         val cell = minOf((w - 180f) / 8f, (h - 205f) / 8f); val left = (w - cell * 8f) / 2f; val top = 118f
@@ -239,10 +303,14 @@ private class GameCanvas(context: android.content.Context, private val index: In
         drawText(c, "LEFT / RIGHT CHOOSE   •   OK CONFIRM", w * .28f, h * .60f, Color.WHITE, 14f, true)
     }
     private fun drawShooter(c: Canvas, w: Float, h: Float) {
-        for (e in enemies) if (e.active) circle(c, e.x * w, e.y * h, 14f, 0xFFFF8A3D.toInt())
-        rect(c, px * w - 17f, py * h - 17f, px * w + 17f, py * h + 17f, 0xFF55D6BE.toInt(), 7f)
-        bullets.forEach { circle(c, it.x * w, it.y * h, 6f, Color.YELLOW) }
-        drawText(c, "MOVE   •   OK FIRE", w * .40f, h - 54f, Color.WHITE, 14f, true)
+        rect(c,0f,108f,w,h,0xFF192535.toInt(),0f)
+        for(i in 0..14){val x=(i*113f)%w;rect(c,x,135f+(i%5)*94f,x+58f,142f+(i%5)*94f,0xFF34465A.toInt(),3f)}
+        for(e in enemies)if(e.active)drawZombie(c,e.x*w,e.y*h,1f)
+        // survivor character with a visible weapon
+        circle(c,px*w,py*h-18f,12f,0xFFE5B78D.toInt());rect(c,px*w-11f,py*h-7f,px*w+11f,py*h+23f,0xFF3D83A8.toInt(),6f)
+        rect(c,px*w+7f,py*h-2f,px*w+29f,py*h+4f,0xFF252A31.toInt(),3f)
+        bullets.forEach{circle(c,it.x*w,it.y*h,5f,0xFFFFE06B.toInt())}
+        drawText(c,"MOVE   •   OK FIRE",w*.40f,h-54f,Color.WHITE,14f,true)
     }
 
     private fun drawSnake(c: Canvas, w: Float, h: Float) {
@@ -259,12 +327,15 @@ private class GameCanvas(context: android.content.Context, private val index: In
     }
 
     private fun drawDino(c: Canvas, w: Float, h: Float) {
-        rect(c, 42f, 112f, w - 42f, h - 48f, 0xFFB8D9E8.toInt(), 14f)
-        rect(c, 42f, h * .78f, w - 42f, h * .79f, 0xFF477A56.toInt(), 3f)
-        circle(c, w * px, h * py, 22f, 0xFF2D8C62.toInt())
-        rect(c, w * px + 7f, h * py - 23f, w * px + 25f, h * py - 5f, 0xFF2D8C62.toInt(), 5f)
-        dinoObstacles.forEach { rect(c, w * it.x - 12f, h * .69f, w * it.x + 12f, h * .78f, 0xFFB65B3A.toInt(), 4f) }
-        drawText(c, "DISTANCE  $dinoDistance   •   UP / OK TO JUMP", w * .32f, h - 54f, 0xFF20344A.toInt(), 14f, true)
+        rect(c,0f,108f,w,h,0xFFB8DCEB.toInt(),0f)
+        circle(c,w*.78f,h*.22f,28f,0xFFFFE58A.toInt())
+        for(i in 0..5){val x=i*w/5f;circle(c,x,h*.66f,68f,0xFF83B77C.toInt());circle(c,x+25f,h*.61f,43f,0xFF6A9F6B.toInt())}
+        rect(c,0f,h*.78f,w,h,0xFFB68A53.toInt(),0f)
+        rect(c,0f,h*.78f,w,h*.80f,0xFF5B914F.toInt(),0f)
+        for(i in 0..18){val x=(i*97f+frame*2f)%(w);rect(c,x,h*.80f,x+28f,h*.81f,0xFFDFC18C.toInt(),2f)}
+        dinoObstacles.forEach { drawCactus(c,w*it.x,h*.78f,1f) }
+        drawDinosaur(c,w*px,h*py,1.05f,frame)
+        drawText(c,"DISTANCE  $dinoDistance   •   UP / OK TO JUMP",w*.32f,h-54f,0xFF20344A.toInt(),14f,true)
     }
 
     private fun drawBubble(c: Canvas, w: Float, h: Float) {
