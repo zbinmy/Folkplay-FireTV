@@ -21,7 +21,7 @@ class ArcadeCatalogTest {
     }
 
     @Test
-    fun 2026AdditionsHaveDedicatedGameplayModes() {
+    fun new2026AdditionsHaveDedicatedGameplayModes() {
         assertEquals(GameMode.BUBBLE, ArcadeCatalog.games.single { it.title == "BubbleFly" }.mode)
         assertEquals(GameMode.MATCH3, ArcadeCatalog.games.single { it.title == "Fruit Match3" }.mode)
         assertEquals(GameMode.STACK, ArcadeCatalog.games.single { it.title == "Neon Stackers" }.mode)
