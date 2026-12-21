@@ -68,8 +68,8 @@ object ArcadeCatalog {
         ArcadeGame("Yatzy", "PUZZLE", GameMode.MEMORY, "Roll for the best dice combination"),
         ArcadeGame("Zimon", "PUZZLE", GameMode.MEMORY, "Repeat the growing sequence"),
         ArcadeGame("Zombie Gunner", "ACTION", GameMode.SHOOTER, "Hold off the zombie waves"),
-        ArcadeGame("BubbleFly", "ARCADE", GameMode.SHOOTER, "Guide and clear the flying bubbles"),
-        ArcadeGame("Fruit Match3", "PUZZLE", GameMode.PUZZLE, "Match three fruits to clear the board"),
-        ArcadeGame("Neon Stackers", "ARCADE", GameMode.PLATFORM, "Stack blocks with precise timing")
+        ArcadeGame("BubbleFly", "ARCADE", GameMode.BUBBLE, "Guide and clear the flying bubbles"),
+        ArcadeGame("Fruit Match3", "PUZZLE", GameMode.MATCH3, "Match three fruits to clear the board"),
+        ArcadeGame("Neon Stackers", "ARCADE", GameMode.STACK, "Stack blocks with precise timing")
     )
 }
