@@ -88,6 +88,14 @@ private class GameCanvas(context: android.content.Context, private val index: In
     private var snakeTick = 0
     private val dinoObstacles = mutableListOf<Actor>()
     private var dinoDistance = 0
+    private val bubbleGrid = IntArray(48) { rng.nextInt(5) }
+    private var bubbleAim = 3
+    private val matchGrid = IntArray(42) { rng.nextInt(6) }
+    private var matchCursor = 21
+    private var stackWidth = 0.42f
+    private var stackOffset = 0f
+    private var stackDirection = 1f
+    private var stackLayers = 0
 
     init { isFocusable = true; resetGame() }
 
@@ -102,6 +110,10 @@ private class GameCanvas(context: android.content.Context, private val index: In
         snake.clear(); snake.add(Pair(6, 6)); snake.add(Pair(5, 6)); snake.add(Pair(4, 6))
         snakeDx = 1; snakeDy = 0; snakeFood = Pair(12, 6); snakeTick = 0
         dinoObstacles.clear(); dinoDistance = 0; px = .22f; py = .76f; jumpV = 0f
+        for (i in bubbleGrid.indices) bubbleGrid[i] = rng.nextInt(5)
+        bubbleAim = 3
+        for (i in matchGrid.indices) matchGrid[i] = rng.nextInt(6)
+        matchCursor = 21; stackWidth = .42f; stackOffset = 0f; stackDirection = 1f; stackLayers = 0
         repeat(3) { dinoObstacles.add(Actor(1.05f + it * .62f, .76f)) }
         for (i in 0 until 4) raceObstacles.add(Actor(if (i % 2 == 0) 0.38f else 0.62f, -0.2f - i * 0.32f))
         for (i in 0 until 5) targets.add(Actor(0.12f + rng.nextFloat() * 0.76f, 0.20f + rng.nextFloat() * 0.42f, if (i % 2 == 0) 0.003f else -0.003f))
@@ -136,6 +148,9 @@ private class GameCanvas(context: android.content.Context, private val index: In
             GameMode.SHOOTER -> drawShooter(canvas, w, h)
             GameMode.SNAKE -> drawSnake(canvas, w, h)
             GameMode.DINO -> drawDino(canvas, w, h)
+            GameMode.BUBBLE -> drawBubble(canvas, w, h)
+            GameMode.MATCH3 -> drawMatch3(canvas, w, h)
+            GameMode.STACK -> drawStack(canvas, w, h)
         }
         if (!started || finished) drawPanel(canvas, w, h, if (finished) message else game.subtitle + "  •  PRESS OK")
         drawText(canvas, "D-PAD MOVE   •   OK ACTION   •   BACK MENU", 34f, h - 22f, 0xFFD4DCF8.toInt(), 13f, true)
@@ -252,6 +267,27 @@ private class GameCanvas(context: android.content.Context, private val index: In
         drawText(c, "DISTANCE  $dinoDistance   •   UP / OK TO JUMP", w * .32f, h - 54f, 0xFF20344A.toInt(), 14f, true)
     }
 
+    private fun drawBubble(c: Canvas, w: Float, h: Float) {
+        val colors = intArrayOf(0xFFFF6B6B.toInt(),0xFF55D6BE.toInt(),0xFF6C8CFF.toInt(),0xFFFFD166.toInt(),0xFFC77DFF.toInt())
+        val cell = minOf(w / 9f, (h - 190f) / 7f); val left = (w - cell * 8f) / 2f
+        for (r in 0 until 6) for (col in 0 until 8) { val v=bubbleGrid[r*8+col]; if(v>=0){val x=left+(col+.5f)*cell;val y=125f+r*cell;circle(c,x,y,cell*.40f,colors[v]);circle(c,x-cell*.12f,y-cell*.13f,cell*.10f,0x99FFFFFF.toInt())} }
+        rect(c,left+bubbleAim*cell,h*.78f,left+(bubbleAim+1)*cell,h*.80f,Color.WHITE,5f)
+        circle(c,w*.5f,h*.88f,cell*.38f,colors[2])
+        drawText(c,"LEFT / RIGHT AIM   •   OK FIRE",w*.38f,h-54f,Color.WHITE,14f,true)
+    }
+    private fun drawMatch3(c: Canvas, w: Float, h: Float) {
+        val colors=intArrayOf(0xFFFF6B6B.toInt(),0xFF55D6BE.toInt(),0xFF6C8CFF.toInt(),0xFFFFD166.toInt(),0xFFC77DFF.toInt(),0xFFFF9F43.toInt())
+        val cell=minOf((w-220f)/7f,(h-210f)/6f);val left=(w-cell*7f)/2f;val top=126f
+        for(i in matchGrid.indices){val col=i%7;val row=i/7;val x=left+(col+.5f)*cell;val y=top+(row+.5f)*cell;circle(c,x,y,cell*.39f,colors[matchGrid[i].coerceIn(0,5)]);circle(c,x-cell*.12f,y-cell*.13f,cell*.10f,0x99FFFFFF.toInt());if(i==matchCursor){p.color=Color.WHITE;p.style=Paint.Style.STROKE;p.strokeWidth=4f;c.drawCircle(x,y,cell*.46f,p);p.style=Paint.Style.FILL}}
+        drawText(c,"D-PAD SELECT   •   OK SWAP RIGHT",w*.36f,h-54f,Color.WHITE,14f,true)
+    }
+    private fun drawStack(c: Canvas, w: Float, h: Float) {
+        val base=w*.5f;val blockH=22f;val startY=h*.82f
+        for(i in 0 until stackLayers){val width=stackWidth.coerceAtLeast(.035f);val x=base+(if(i%2==0)-1 else 1)*stackOffset*w*.5f;rect(c,x-width*w*.5f,startY-(i+1)*blockH,x+width*w*.5f,startY-i*blockH,palette(i%6),3f)}
+        val x=base+stackOffset*w*.5f;rect(c,x-stackWidth*w*.5f,startY-(stackLayers+1)*blockH,x+stackWidth*w*.5f,startY-stackLayers*blockH,0xFF55D6BE.toInt(),3f)
+        drawText(c,"OK DROP THE MOVING NEON BLOCK",w*.32f,h-54f,Color.WHITE,14f,true)
+    }
+
     private fun tick(w: Float, h: Float) {
         frame++
         when (game.mode) {
@@ -327,6 +363,9 @@ private class GameCanvas(context: android.content.Context, private val index: In
                     if (it.x in .17f.. .27f && py > .68f) endGame("DINO RUN OVER")
                 }
             }
+            GameMode.BUBBLE -> if (bubbleGrid.all { it < 0 }) endGame("BUBBLE FIELD CLEARED!")
+            GameMode.MATCH3 -> Unit
+            GameMode.STACK -> { stackOffset += .006f * stackDirection; if (stackOffset > .72f || stackOffset < -.72f) stackDirection = -stackDirection }
             GameMode.SHOOTER -> {
                 enemies.forEach { if (it.active) { it.y += .0025f; if (it.y > .82f) { it.y = .12f; it.x = .1f + rng.nextFloat() * .8f; lives--; if (lives <= 0) endGame("SPACE DEFENCE FAILED") } } }
                 bullets.forEach { b -> b.x += b.vx; b.y += b.vy; enemies.forEach { e -> if (e.active && abs(b.x - e.x) < .035f && abs(b.y - e.y) < .035f) { e.active = false; b.active = false; score += 10 } } }
@@ -350,6 +389,8 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 GameMode.DUCK -> crossX = (crossX - .045f).coerceAtLeast(.08f)
                 GameMode.RACE -> raceCarX = (raceCarX - .045f).coerceAtLeast(.30f)
                 GameMode.SNAKE -> if (snakeDx == 0) { snakeDx = -1; snakeDy = 0 }
+                GameMode.BUBBLE -> bubbleAim = (bubbleAim - 1).coerceAtLeast(0)
+                GameMode.MATCH3 -> matchCursor = if (matchCursor % 7 == 0) matchCursor else matchCursor - 1
                 GameMode.TANK, GameMode.SHOOTER -> { px = (px - .045f).coerceAtLeast(.08f); facingX = -1f; facingY = 0f; tankAngle = 270f }
                 else -> px = (px - .045f).coerceAtLeast(.08f)
             }
@@ -361,6 +402,8 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 GameMode.DUCK -> crossX = (crossX + .045f).coerceAtMost(.92f)
                 GameMode.RACE -> raceCarX = (raceCarX + .045f).coerceAtMost(.70f)
                 GameMode.SNAKE -> if (snakeDx == 0) { snakeDx = 1; snakeDy = 0 }
+                GameMode.BUBBLE -> bubbleAim = (bubbleAim + 1).coerceAtMost(7)
+                GameMode.MATCH3 -> matchCursor = if (matchCursor % 7 == 6) matchCursor else matchCursor + 1
                 GameMode.TANK, GameMode.SHOOTER -> { px = (px + .045f).coerceAtMost(.92f); facingX = 1f; facingY = 0f; tankAngle = 90f }
                 else -> px = (px + .045f).coerceAtMost(.92f)
             }
@@ -371,6 +414,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 GameMode.TANK -> { py = (py - .035f).coerceAtLeast(.18f); facingX = 0f; facingY = -1f; tankAngle = 0f }
                 GameMode.PLATFORM -> if (grounded || jumpV == 0f) { jumpV = -.045f; grounded = false }
                 GameMode.SNAKE -> if (snakeDy == 0) { snakeDx = 0; snakeDy = -1 }
+                GameMode.MATCH3 -> matchCursor = (matchCursor - 7).coerceAtLeast(0)
                 GameMode.DINO -> if (py >= .75f) { jumpV = -.055f; grounded = false }
                 GameMode.SHOOTER -> { py = (py - .04f).coerceAtLeast(.18f); facingX = 0f; facingY = -1f }
                 else -> py = (py - .04f).coerceAtLeast(.15f)
@@ -382,6 +426,7 @@ private class GameCanvas(context: android.content.Context, private val index: In
                 GameMode.TANK -> { py = (py + .035f).coerceAtMost(.78f); facingX = 0f; facingY = 1f; tankAngle = 180f }
                 GameMode.SHOOTER -> { py = (py + .04f).coerceAtMost(.80f); facingX = 0f; facingY = 1f }
                 GameMode.SNAKE -> if (snakeDy == 0) { snakeDx = 0; snakeDy = 1 }
+                GameMode.MATCH3 -> matchCursor = (matchCursor + 7).coerceAtMost(41)
                 else -> py = (py + .04f).coerceAtMost(.80f)
             }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_A -> action()
@@ -398,6 +443,32 @@ private class GameCanvas(context: android.content.Context, private val index: In
     private fun action() {
         when (game.mode) {
             GameMode.DINO -> { if (py >= .75f) { jumpV = -.055f; grounded = false } }
+            GameMode.BUBBLE -> {
+                val target=(0 until 48).filter{bubbleGrid[it]>=0&&it%8==bubbleAim}.minByOrNull{it/8} ?: -1
+                if(target>=0){val color=bubbleGrid[target];val todo=mutableListOf(target);val seen=mutableSetOf<Int>()
+                    while(todo.isNotEmpty()){val n=todo.removeAt(todo.lastIndex);if(!seen.add(n)||bubbleGrid[n]!=color)continue;val r=n/8;val col=n%8
+                        listOf(if(r>0)n-8 else -1,if(r<5)n+8 else -1,if(col>0)n-1 else -1,if(col<7)n+1 else -1).filter{it>=0}.forEach{if(it !in seen&&bubbleGrid[it]==color)todo.add(it)}
+                    }
+                    if(seen.size>=2){seen.forEach{bubbleGrid[it]=-1};score+=seen.size*5}else lives--
+                    if(lives<=0)endGame("BUBBLE GAME OVER")
+                }
+            }
+            GameMode.MATCH3 -> {
+                val other=if(matchCursor%7<6)matchCursor+1 else matchCursor-1
+                val tmp=matchGrid[matchCursor];matchGrid[matchCursor]=matchGrid[other];matchGrid[other]=tmp
+                val clear=mutableSetOf<Int>()
+                for(r in 0 until 6)for(col in 0 until 7){val i=r*7+col;val v=matchGrid[i]
+                    if(col<=4&&matchGrid[i+1]==v&&matchGrid[i+2]==v)clear.addAll(listOf(i,i+1,i+2))
+                    if(r<=3&&matchGrid[i+7]==v&&matchGrid[i+14]==v)clear.addAll(listOf(i,i+7,i+14))
+                }
+                clear.forEach{matchGrid[it]=rng.nextInt(6)};score+=clear.size*2
+            }
+            GameMode.STACK -> {
+                val overlap=(stackWidth-abs(stackOffset)*.5f).coerceAtLeast(0f)
+                if(overlap<.045f){endGame("STACK COLLAPSED!");return}
+                stackWidth=overlap;stackOffset=0f;stackLayers++;score+=10
+                if(stackLayers>=18)endGame("NEON TOWER COMPLETE!")
+            }
             GameMode.DUCK -> {
                 val hit = targets.firstOrNull { it.active && abs(it.x - crossX) < .065f && abs(it.y - crossY) < .065f }
                 if (hit != null) { hit.active = false; score += 10; hit.x = .1f + rng.nextFloat() * .8f; hit.y = .18f + rng.nextFloat() * .5f; hit.active = true }
